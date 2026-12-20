@@ -6,6 +6,7 @@ Run once to populate /data/hls.db inside the container.
 import csv, os, sys, sqlite3
 
 from article_metadata import split_author_byline
+from life_dates import reconcile as reconcile_life_dates
 import db as db_module
 
 SRC_CSV = os.environ.get("HLS_SRC_CSV", "/src/hls_articles.csv")
@@ -39,8 +40,13 @@ def build_db():
         fam   = row.get("bio.family_name", "") or ""
         first = row.get("bio.first_name", "") or ""
         addl  = row.get("bio.additional_name", "") or ""
-        bdate = row.get("bio.birth_date", "") or ""
-        ddate = row.get("bio.death_date", "") or ""
+        # The export swaps the pair for ~1000 persons (Hans Waldmann, 018054);
+        # the article's own lead decides — see life_dates.py.
+        bdate, ddate = reconcile_life_dates(
+            row.get("bio.birth_date", "") or "",
+            row.get("bio.death_date", "") or "",
+            row.get("content_html", "") or "",
+        )
         gender= row.get("bio.gender", "") or ""
         author, _ = split_author_byline(row.get("content_text", ""))
 
